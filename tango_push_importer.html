@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tango Push Importer — Dance Junxion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#17100f;--panel:#201614;--panel-2:#2a1d1a;--line:#3a2a26;
+    --ink:#ede6da;--muted:#9a8e80;--gold:#c8a24a;--rust:#a6432e;--green:#6f9a7d;--radius:10px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:radial-gradient(1200px 500px at 80% -10%,#2a1a17 0,transparent 60%),var(--bg);
+    color:var(--ink);font-family:"Inter",system-ui,sans-serif;font-size:15px;line-height:1.5;
+    padding:32px 20px 80px;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:760px;margin:0 auto}
+  .kicker{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold)}
+  h1{font-family:"Cormorant Garamond",serif;font-weight:600;font-style:italic;font-size:38px;line-height:1;margin:2px 0 4px}
+  .sub{color:var(--muted);font-size:13px}
+  header{border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:22px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+  .card h2{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:22px;margin:0 0 10px}
+  .step{display:flex;gap:10px;font-size:13.5px;color:var(--muted);margin:6px 0}
+  .step b{color:var(--ink);font-weight:600}
+  code{background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--gold);word-break:break-all}
+  .redirect-box{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+  input,textarea{background:var(--panel-2);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:10px 12px;font-family:inherit;font-size:14px;outline:none;width:100%}
+  input:focus,textarea:focus{border-color:var(--gold)}
+  label{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:12px 0 5px}
+  textarea{min-height:180px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.6;resize:vertical}
+  .btn{background:var(--gold);color:#17100f;border:none;border-radius:8px;padding:11px 18px;font-weight:600;font-size:14px;cursor:pointer;letter-spacing:.02em}
+  .btn:hover{filter:brightness(1.08)}
+  .btn:disabled{opacity:.4;cursor:not-allowed;filter:none}
+  .btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+  .btn.ghost:hover{color:var(--ink);border-color:var(--gold)}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+  .pill{font-size:12px;padding:4px 10px;border-radius:20px;border:1px solid var(--line);color:var(--muted)}
+  .pill.on{color:var(--green);border-color:var(--green)}
+  .count{color:var(--muted);font-size:12.5px;margin-top:6px}
+  #log{background:#120c0b;border:1px solid var(--line);border-radius:8px;padding:12px;font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.6;color:var(--muted);min-height:70px;white-space:pre-wrap;margin-top:14px}
+  #log .ok{color:var(--green)}
+  #log .err{color:#e07a5f}
+  #log .go{color:var(--gold)}
+  a{color:var(--gold)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="kicker">Dance Junxion · push-only</span>
+    <h1>Tango Push Importer</h1>
+    <span class="sub">Paste resolved track IDs → one login → playlist. No file://, no search, no set-building.</span>
+  </header>
+
+  <div class="card">
+    <h2>One-time setup</h2>
+    <div class="step"><b>1.</b> Host this file on GitHub Pages (or any <b>https</b> host). Don't open it from your disk — <code>file://</code> is what breaks.</div>
+    <div class="step"><b>2.</b> In your Spotify app dashboard → <b>Edit Settings → Redirect URIs</b>, add this page's exact URL:</div>
+    <div class="redirect-box">
+      <code id="redirect">(loading…)</code>
+      <button class="btn ghost" id="copyredirect" style="padding:6px 12px">Copy</button>
+    </div>
+    <div class="step" style="margin-top:10px"><b>3.</b> Save in Spotify, then click Connect below. Client ID is baked in: <code>50e943a9aa4b4efc9bbeba15a80fdc71</code></div>
+  </div>
+
+  <div class="card">
+    <h2>Connect</h2>
+    <div class="row">
+      <button class="btn" id="connect">Connect Spotify</button>
+      <span class="pill" id="authpill">not connected</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Build the playlist</h2>
+    <label for="pname">Playlist name</label>
+    <input id="pname" type="text" value="Practica Close — Dance Junxion">
+    <label for="ids">Track IDs / URLs / URIs (one per line — headings & comments ignored)</label>
+    <textarea id="ids" placeholder="spotify:track:xxxx
+https://open.spotify.com/track/xxxx
+xxxx"></textarea>
+    <div class="count" id="count">0 tracks detected</div>
+    <div class="row">
+      <button class="btn" id="push" disabled>Create playlist &amp; add tracks</button>
+      <span class="pill" id="pubpill">private</span>
+      <button class="btn ghost" id="togglepub" style="padding:6px 12px">Make public</button>
+    </div>
+    <div id="log">Ready. Connect, paste your IDs, push.</div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const CLIENT_ID = "50e943a9aa4b4efc9bbeba15a80fdc71";
+const SCOPES = "playlist-modify-private playlist-modify-public";
+const REDIRECT = location.origin + location.pathname; // exact, self-describing
+const AUTH = "https://accounts.spotify.com/authorize";
+const TOKEN = "https://accounts.spotify.com/api/token";
+const API = "https://api.spotify.com/v1";
+
+let token = null, isPublic = false;
+
+const $ = id => document.getElementById(id);
+function log(msg, cls){ const l=$("log"); l.innerHTML += `\n<span class="${cls||''}">${msg}</span>`; l.scrollTop=l.scrollHeight; }
+
+$("redirect").textContent = REDIRECT;
+$("copyredirect").onclick = () => { navigator.clipboard.writeText(REDIRECT); $("copyredirect").textContent="Copied"; setTimeout(()=>$("copyredirect").textContent="Copy",1200); };
+
+// ---------- PKCE ----------
+function rand(n){ const a=new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a,b=>("0"+b.toString(16)).slice(-2)).join(""); }
+async function sha256(v){ const d=await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v)); return btoa(String.fromCharCode(...new Uint8Array(d))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+
+async function connect(){
+  const verifier = rand(48), state = rand(8);
+  sessionStorage.setItem("pkce_verifier", verifier);
+  sessionStorage.setItem("pkce_state", state);
+  const challenge = await sha256(verifier);
+  const p = new URLSearchParams({
+    client_id:CLIENT_ID, response_type:"code", redirect_uri:REDIRECT,
+    scope:SCOPES, code_challenge_method:"S256", code_challenge:challenge, state
+  });
+  location.href = `${AUTH}?${p}`;
+}
+
+async function handleRedirect(){
+  const q = new URLSearchParams(location.search);
+  const code = q.get("code"), state = q.get("state"), err = q.get("error");
+  if(err){ log("Auth error: "+err+". Check the redirect URI matches exactly.","err"); return; }
+  if(!code) return;
+  if(state !== sessionStorage.getItem("pkce_state")){ log("State mismatch — aborting for safety.","err"); return; }
+  const verifier = sessionStorage.getItem("pkce_verifier");
+  history.replaceState({}, "", REDIRECT); // clean URL so refresh won't re-run
+  try{
+    const body = new URLSearchParams({
+      client_id:CLIENT_ID, grant_type:"authorization_code", code,
+      redirect_uri:REDIRECT, code_verifier:verifier
+    });
+    const r = await fetch(TOKEN, {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body});
+    const j = await r.json();
+    if(!r.ok) throw new Error(j.error_description || j.error || r.status);
+    token = j.access_token;
+    setConnected();
+    log("Connected to Spotify.","ok");
+  }catch(e){ log("Token exchange failed: "+e.message,"err"); }
+}
+
+function setConnected(){
+  $("authpill").textContent="connected"; $("authpill").className="pill on";
+  $("push").disabled=false;
+}
+
+// ---------- parse IDs ----------
+function parseIds(text){
+  const ids = [];
+  text.split(/\n/).forEach(line=>{
+    const l = line.trim();
+    if(!l || l.startsWith("=") || l.startsWith("[") || l.startsWith("--") || l.toLowerCase().startsWith("event") || l.toLowerCase().startsWith("resolve")) return;
+    let m = l.match(/track[:/]([A-Za-z0-9]{22})/);      // uri or url
+    if(!m) m = l.match(/\b([A-Za-z0-9]{22})\b/);          // bare id
+    if(m) ids.push(m[1]);
+  });
+  return ids;
+}
+function refreshCount(){
+  const n = parseIds($("ids").value).length;
+  $("count").textContent = `${n} track${n===1?"":"s"} detected`;
+}
+$("ids").oninput = refreshCount;
+
+// ---------- push ----------
+async function push(){
+  const ids = parseIds($("ids").value);
+  if(!ids.length){ log("No track IDs found in the box.","err"); return; }
+  const name = $("pname").value.trim() || "Untitled Set";
+  $("push").disabled=true;
+  try{
+    log(`\nFetching your profile…`,"go");
+    const me = await api(`/me`);
+    log(`Creating playlist "${name}" (${isPublic?"public":"private"})…`,"go");
+    const pl = await api(`/users/${me.id}/playlists`, "POST", {name, public:isPublic, description:"Built via Tango Push Importer"});
+    log(`Playlist created. Adding ${ids.length} tracks in chunks of 100…`);
+    for(let i=0;i<ids.length;i+=100){
+      const chunk = ids.slice(i,i+100).map(id=>`spotify:track:${id}`);
+      await api(`/playlists/${pl.id}/tracks`, "POST", {uris:chunk});
+      log(`  added ${Math.min(i+100,ids.length)}/${ids.length}`,"ok");
+    }
+    log(`\nDone. Open it: ${pl.external_urls.spotify}`,"ok");
+  }catch(e){
+    log("Push failed: "+e.message,"err");
+  }finally{ $("push").disabled=false; }
+}
+
+async function api(path, method="GET", bodyObj){
+  const r = await fetch(API+path, {
+    method,
+    headers:{Authorization:`Bearer ${token}`, "Content-Type":"application/json"},
+    body: bodyObj?JSON.stringify(bodyObj):undefined
+  });
+  if(r.status===401) throw new Error("token expired — click Connect again");
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error?.message || `HTTP ${r.status}`);
+  return j;
+}
+
+// ---------- wire ----------
+$("connect").onclick = connect;
+$("push").onclick = push;
+$("togglepub").onclick = () => {
+  isPublic = !isPublic;
+  $("pubpill").textContent = isPublic?"public":"private";
+  $("pubpill").className = "pill"+(isPublic?" on":"");
+  $("togglepub").textContent = isPublic?"Make private":"Make public";
+};
+
+handleRedirect();
+refreshCount();
+</script>
+</body>
+</html>
